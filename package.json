@@ -20,6 +20,6 @@
   },
   "devDependencies": {
     "solc": "^0.8.36",
-    "genlayer-js": "^2.0.0-rc.2"
+    "genlayer-js": "^2.1.0"
   }
 }

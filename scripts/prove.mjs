@@ -10,15 +10,16 @@
 // Each court case is ruled by somebody who is party to neither side. Every refusal is checked with eth_call from the
 // account that would try it. Balances are counted at the start and the end, to the unit.
 //
-//   PADV=... PPUB=... PCHG=... node scripts/prove.mjs            (about 85 minutes: E waits for the capture deadline)
-import { JsonRpcProvider, Contract, Interface, AbiCoder, formatUnits, sha256, toUtf8Bytes } from 'ethers';
+//   PADV=... PPUB=... PCHG=... node scripts/prove.mjs            (about 2 hours 15 minutes: E waits for the capture deadline)
+import { Contract, Interface, AbiCoder, formatUnits, sha256, toUtf8Bytes } from 'ethers';
 import { spawn } from 'child_process';
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { key } from './keys.mjs';
 import { client, reader, EXPLORER } from './net.mjs';
 import { x402Fetch } from '../lib/buyer.mjs';
 import { paymentRequired, paymentInfoOf, piTuple, escrowHash, signPayment } from '../lib/x402.mjs';
-import { SERVICES, CHAIN_RPC } from '../lib/seller.mjs';
+import { SERVICES } from '../lib/seller.mjs';
+import { ChainProvider } from '../lib/rpc.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dep = JSON.parse(fs.readFileSync(path.join(ROOT, 'deployment.json'), 'utf8'));
@@ -29,7 +30,11 @@ const CHAIN_EXPLORER = 'https://scan.testnet-chain.genlayer.com';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PORT = 8402, BASE = `http://localhost:${PORT}/api/`;
 
-const provider = new JsonRpcProvider(CHAIN_RPC, 4221, { staticNetwork: true });
+// Reads are retried when the public endpoint drops a connection; sends are not.
+class Patient extends ChainProvider {
+  async send(m, a) { for (let i = 0; ; i++) { try { return await super.send(m, a); } catch (e) { if (/^eth_send/.test(m) || i >= 8 || !/TIMEOUT|SERVER_ERROR|ECONN|rate limit|exceeds defined limit|Internal error|-32603/i.test(`${e.code} ${e.message} ${JSON.stringify(e.info?.error || {})}`)) throw e; await sleep(3000); } } }
+}
+const provider = new Patient();
 const buyer = (await key('padv', process.env.PADV)).connect(provider);
 const weatherSeller = (await key('ppub', process.env.PPUB)).connect(provider);   // sells weather-now
 const budgetSeller = (await key('pchg', process.env.PCHG)).connect(provider);    // sells weather-budget
@@ -158,9 +163,9 @@ console.log('court rounds', txA, txB);
 async function settled(h, txHash) {
   const r = reader();
   let t;
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 360; i++) {   // a verdict is final about half an hour after the round accepts it
     await sleep(10000);
-    t = await r.getTransaction({ hash: txHash });
+    try { t = await r.getTransaction({ hash: txHash }); } catch { continue; }
     if (['FINALIZED', 'UNDETERMINED', 'CANCELED'].includes(t.statusName)) break;
   }
   let f;

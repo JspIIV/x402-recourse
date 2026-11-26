@@ -23,13 +23,13 @@ seller runs the service, deliver(hash, request, nonce, response) on chain
 
 | Contract | Address | Source |
 |---|---|---|
-| Recourse court (Intelligent Contract) | `0x2F9c9CbaCd282240D7AF1389815BAd6ac0c60b87` | `contracts/recourse.py` |
-| RecourseOperator | `0x53bF40B3253535CfD71919dd23d73327C0149dD3` | `evm/RecourseOperator.sol` |
+| Recourse court (Intelligent Contract) | `0x520941bb30978c93151Ff1a64810317Dd5dD41Cd` | `contracts/recourse.py` |
+| RecourseOperator | `0xa9F893156aC16dD5E72176FA86F70718ADd92C97` | `evm/RecourseOperator.sol` |
 | AuthCaptureEscrow | `0x14b6E956558ffc07E818e999497d018b38a5500F` | `base/commerce-payments`, unmodified |
 | ERC3009PaymentCollector | `0x0ae002c21d9c3616B0eCefF9a07Aa3B0f1C696bD` | same |
 | Test USDC (EIP-3009, anyone may mint) | `0x1A85dd374273a21cB0e19a9083Af520C61F96145` | `evm/TestUSDC.sol` |
 
-RPC for GenLayer writes: `https://rpc-bradbury.genlayer.com`. RPC for EVM calls: `https://rpc.testnet-chain.genlayer.com`.
+RPC for GenLayer: `https://rpc.bradbury.genlayer.com` (genlayer-js 2.1.0; it answers reads only, so sends go to the chain RPC). A ruling is final, and moves the money, about half an hour after its round. RPC for EVM calls: `https://rpc.testnet-chain.genlayer.com`.
 
 ## Buy
 

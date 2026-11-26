@@ -2,14 +2,17 @@
 //
 // GenLayer's own node answers the EVM methods for GenLayer Chain, and the chain's public Conduit endpoint does too. The
 // Conduit endpoint rate-limits by IP (error -32017), which a shared serverless IP or a busy browser hits quickly, so
-// GenLayer's node goes first. A request that is refused as rate-limited was never processed, so it is retried, then
+// GenLayer's node goes first for reads. It answers no sends, so a transaction, and the nonce it is built on, go to the
+// Conduit endpoint. A request that is refused as rate-limited was never processed, so it is retried, then
 // sent to the other endpoint. Nothing else is retried: a send that timed out may have gone through.
 import { JsonRpcProvider } from 'https://esm.sh/ethers@6.13.4';
 
 export const CHAIN_ID = 4221;
-export const CHAIN_RPCS = ['https://rpc-bradbury.genlayer.com', 'https://rpc.testnet-chain.genlayer.com'];
+export const CHAIN_RPCS = ['https://rpc.bradbury.genlayer.com', 'https://rpc.testnet-chain.genlayer.com'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const throttled = (e) => /-32017|rate limit|429|too many requests/i.test(String(e?.message || '') + ' ' + JSON.stringify(e?.info?.error || e?.error || {}));
+export const throttled = (e) => /-32017|rate limit|429|too many requests|exceeds defined limit/i.test(String(e?.message || '') + ' ' + JSON.stringify(e?.info?.error || e?.error || {}));
+// GenLayer's node now and then fails a read inside (-32603). Such a read was never answered, so it is asked again.
+const failedInside = (e) => /"code":-32603|Internal error/i.test(JSON.stringify(e?.info?.error || e?.error || {}));
 
 export class ChainProvider extends JsonRpcProvider {
   constructor(urls = CHAIN_RPCS, options = {}) {
@@ -17,11 +20,12 @@ export class ChainProvider extends JsonRpcProvider {
     this.backups = urls.slice(1).map((u) => new JsonRpcProvider(u, CHAIN_ID, { staticNetwork: true, batchMaxCount: 8, ...options }));
   }
   async send(method, params) {
+    const toChain = /^eth_send|^eth_getTransactionCount$/.test(method) && this.backups.length;
     for (let i = 0; ; i++) {
-      try { return await super.send(method, params); }
+      try { return await (toChain ? this.backups[0].send(method, params) : super.send(method, params)); }
       catch (e) {
-        if (!throttled(e)) throw e;
-        if (i < 2) { await sleep(700 * (i + 1)); continue; }
+        if (!throttled(e) && !(failedInside(e) && !/^eth_send/.test(method))) throw e;
+        if (i < (toChain ? 6 : 2)) { await sleep(700 * (i + 1)); continue; }
         for (const b of this.backups) { try { return await b.send(method, params); } catch (e2) { if (!throttled(e2)) throw e2; } }
         throw e;
       }

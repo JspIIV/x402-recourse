@@ -1,5 +1,5 @@
 {
-  "network": "genlayer testnet bradbury phase 2",
+  "network": "genlayer testnet bradbury phase 3",
   "chain_id": 4221,
   "auth_capture_escrow": {
     "address": "0x14b6E956558ffc07E818e999497d018b38a5500F",
@@ -14,26 +14,51 @@
     "address": "0x1A85dd374273a21cB0e19a9083Af520C61F96145",
     "tx": "0x325c0007e81f8dd6373f0d14d8aba8c604c491d837d50e5bf7319b1a36b30821"
   },
+  "previous": {
+    "operator": {
+      "address": "0x53bF40B3253535CfD71919dd23d73327C0149dD3",
+      "tx": "0x7aa0bbb92d1f3d7223eecbd64c278479d171c24ffc96bc00f68bd866d5f90ee2"
+    },
+    "court": {
+      "address": "0x2F9c9CbaCd282240D7AF1389815BAd6ac0c60b87",
+      "tx": "0x9c7bca9e0f9641a38458517084d190a4ddd5043fa859f9b66f664cd13c9886d6",
+      "deployed_at": "2026-11-12T20:30:09.828Z"
+    },
+    "wired": true,
+    "listings": {
+      "weather-now": {
+        "id": 0,
+        "seller": "0x0b57877ec84D96b672CD47D8Ea4424283fDB9F6C",
+        "tx": "0xd96874d891eeebd81406cf6f9d49057ec63a72997fc460ae35a84ec6d059887f"
+      },
+      "weather-budget": {
+        "id": 1,
+        "seller": "0xBdB591cDdd787956a4fB17a8f4C325366525EfD2",
+        "tx": "0x3c0059110bdfc2e52b9adf1f891cbc409e5a2d95bc33d3dfae67b5ecad4a4997"
+      }
+    },
+    "why_replaced": "Bradbury moved to Phase 3 on 2026-11-25 and Phase 2 courts give no new rulings; the operator answers to one court for good, so both are deployed again, the code unchanged but for the runner"
+  },
   "operator": {
-    "address": "0x53bF40B3253535CfD71919dd23d73327C0149dD3",
-    "tx": "0x7aa0bbb92d1f3d7223eecbd64c278479d171c24ffc96bc00f68bd866d5f90ee2"
+    "address": "0xa9F893156aC16dD5E72176FA86F70718ADd92C97",
+    "tx": "0xc68786b109e53a385766c64271a1c011de390c14e3b9e439fffdb9b8d13e0261"
   },
   "court": {
-    "address": "0x2F9c9CbaCd282240D7AF1389815BAd6ac0c60b87",
-    "tx": "0x9c7bca9e0f9641a38458517084d190a4ddd5043fa859f9b66f664cd13c9886d6",
-    "deployed_at": "2026-11-12T20:30:09.828Z"
+    "address": "0x520941bb30978c93151Ff1a64810317Dd5dD41Cd",
+    "tx": "0x6fc26cef50bbc12342e142a840ca6595f90dd0ab0a44f31ddd76547cf8172559",
+    "deployed_at": "2026-11-25T20:36:33.311Z"
   },
   "wired": true,
   "listings": {
     "weather-now": {
       "id": 0,
       "seller": "0x0b57877ec84D96b672CD47D8Ea4424283fDB9F6C",
-      "tx": "0xd96874d891eeebd81406cf6f9d49057ec63a72997fc460ae35a84ec6d059887f"
+      "tx": "0xa045babb321257f334e74918e1f08ba3454a29f7ce76787c7dba78818375dd42"
     },
     "weather-budget": {
       "id": 1,
       "seller": "0xBdB591cDdd787956a4fB17a8f4C325366525EfD2",
-      "tx": "0x3c0059110bdfc2e52b9adf1f891cbc409e5a2d95bc33d3dfae67b5ecad4a4997"
+      "tx": "0xed550a226d8389901ed7203c012c553bf6d860101af894ff2850043048d77815"
     }
   }
 }

@@ -23,7 +23,7 @@ export function recourseSalt(listingId, request, requestNonce) {
 
 /// The 402 a seller answers with, for one listing.
 export function paymentRequired({ url, description, listingId, seller, price, dep, deliverWithin, window, now = Math.floor(Date.now() / 1000) }) {
-  const captureDeadline = now + Number(deliverWithin) + Number(window) + 3600 + 600; // operator's COURT_TIME plus slack
+  const captureDeadline = now + Number(deliverWithin) + Number(window) + 3600 + 3600; // the operator's COURT_TIME, and an hour more: a ruling is final half an hour after its round
   return {
     x402Version: 2,
     error: 'PAYMENT-SIGNATURE header is required',

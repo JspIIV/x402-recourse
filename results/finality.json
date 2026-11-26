@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-11-14T08:23:27.894Z",
-  "court": "0x2F9c9CbaCd282240D7AF1389815BAd6ac0c60b87",
-  "source_sha256": "4abe2f8aaf72798c102eebb9f36759b264596cac0c5ae78702539acaeb71f347",
+  "checked_at": "2026-11-26T15:42:22.886Z",
+  "court": "0x520941bb30978c93151Ff1a64810317Dd5dD41Cd",
+  "source_sha256": "2bdb8de38145214c91c92376ed2c5d9b3dcb3e3ce9b9c1bd5fee6f67fc506fb1",
   "source_matches_chain": true,
   "all_ok": true
 }

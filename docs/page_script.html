@@ -1,21 +1,20 @@
 <script type="module">
 // Bundled builds: one file each instead of hundreds, so the module CDN does not rate-limit the page.
-import { createClient } from "https://esm.sh/genlayer-js@2.0.0-rc.2?bundle";
-import { testnetBradbury } from "https://esm.sh/genlayer-js@2.0.0-rc.2/chains?bundle";
+import { createClient } from "https://esm.sh/genlayer-js@2.1.0?bundle";
+import { testnetBradbury } from "https://esm.sh/genlayer-js@2.1.0/chains?bundle";
 import { BrowserProvider, JsonRpcProvider, Contract, Interface, AbiCoder, formatUnits, ZeroHash, ZeroAddress } from "https://esm.sh/ethers@6.13.4";
 import { signPayment, unb64, b64 } from "./x402.mjs";
-import { ChainProvider, CHAIN_RPCS } from "./rpc.mjs";
+import { ChainProvider } from "./rpc.mjs";
 
 const DEP = __DEP__;
 const PROOF = __PROOF__;
 // Same origin when the page is served with its sellers (Vercel); the deployed sellers otherwise (GitHub Pages).
 const API = location.hostname.endsWith("github.io") ? "__SELLERS__" : location.origin;
-const RPC = "https://rpc-bradbury.genlayer.com";
-const CHAIN_RPC = CHAIN_RPCS[0];
+const RPC = "https://rpc.bradbury.genlayer.com", CHAIN_RPC = "https://rpc.testnet-chain.genlayer.com";
 const EXPLORER = "https://scan.bradbury.genlayer.com";
 const CHAIN_EXPLORER = "https://scan.testnet-chain.genlayer.com";
 const CHAIN_ID_HEX = "0x107d";
-const CHAIN_PARAMS = { chainId: CHAIN_ID_HEX, chainName: "GenLayer Bradbury", nativeCurrency: { name: "GEN", symbol: "GEN", decimals: 18 }, rpcUrls: CHAIN_RPCS, blockExplorerUrls: [CHAIN_EXPLORER] };
+const CHAIN_PARAMS = { chainId: CHAIN_ID_HEX, chainName: "GenLayer Bradbury", nativeCurrency: { name: "GEN", symbol: "GEN", decimals: 18 }, rpcUrls: [CHAIN_RPC], blockExplorerUrls: [CHAIN_EXPLORER] };
 const PI = "tuple(address operator,address payer,address receiver,address token,uint120 maxAmount,uint48 preApprovalExpiry,uint48 authorizationExpiry,uint48 refundExpiry,uint16 minFeeBps,uint16 maxFeeBps,address feeReceiver,uint256 salt)";
 const OP_ABI = [
   "function listingCount() view returns (uint256)",
@@ -49,14 +48,25 @@ const errs = new Interface(ESCROW_ABI);
 const reader = createClient({ chain: testnetBradbury, endpoint: RPC });
 let account = null, eip1193 = null;
 const realFetch = window.fetch.bind(window);
-// The SDK quotes fees with an eth_call that has a gas price and no sender, which the node refuses from the zero address.
+// The node answers reads only, so sends go to GenLayer Chain's own endpoint; and the SDK quotes fees with an eth_call
+// that has a gas price and no sender, which is refused from the zero address.
 window.fetch = async (input, init) => {
-  if (account && init && typeof init.body === "string" && init.body.includes('"eth_call"')) {
-    const body = JSON.parse(init.body);
-    for (const req of Array.isArray(body) ? body : [body]) if (req.method === "eth_call" && req.params?.[0] && !req.params[0].from) req.params[0].from = account;
-    return realFetch(input, { ...init, body: JSON.stringify(body) });
+  let url = input;
+  if (init && typeof init.body === "string") {
+    if (String(input).startsWith(RPC) && init.body.includes('"eth_send')) url = CHAIN_RPC;
+    if (account && init.body.includes('"eth_call"')) {
+      const body = JSON.parse(init.body);
+      for (const req of Array.isArray(body) ? body : [body]) if (req.method === "eth_call" && req.params?.[0] && !req.params[0].from) req.params[0].from = account;
+      init = { ...init, body: JSON.stringify(body) };
+    }
   }
-  return realFetch(input, init);
+  // The node rate-limits reads by IP, and now and then fails one inside; such a read was never answered, so it is asked again. Sends are never repeated.
+  const read = init && typeof init.body === "string" && !init.body.includes('"eth_send');
+  for (let i = 0; ; i++) {
+    const res = await realFetch(url, init);
+    if (!read || i >= 8 || !/rate limit|exceeds defined limit|"code":-32603/i.test(await res.clone().text())) return res;
+    await new Promise((r) => setTimeout(r, 1200 * (i + 1) + Math.random() * 800));
+  }
 };
 
 const $ = (id) => document.getElementById(id);
@@ -221,7 +231,8 @@ async function askCourt(hash, show) {
     const quote = await c.estimateTransactionFees({ totalMessageFees: budget, messageAllocations });
     show("Approve the request to Internet Court in MetaMask ...", "busy");
     const hash2 = await c.writeContract({ address: DEP.court, functionName: "rule", args: [hash], value: 0n, fees: { distribution: quote.distribution, feeValue: quote.feeValue, messageAllocations } });
-    for (let i = 0; i < 400; i++) {
+    let agreed = null;
+    for (let i = 0; i < 700; i++) {
       await sleep(6000);
       let tx = null; try { tx = await reader.getTransaction({ hash: hash2 }); } catch {}
       const name = String(tx?.statusName || "");
@@ -232,7 +243,8 @@ async function askCourt(hash, show) {
         mine(); loadRecord(); balance(); return;
       }
       if (["UNDETERMINED", "CANCELED", "LEADER_TIMEOUT", "VALIDATORS_TIMEOUT"].includes(name)) { show(`The round ended ${name} and changed nothing. ${glLink(hash2, "round")}`, "bad"); return; }
-      show(name === "ACCEPTED" ? `Accepted by the validators. The court acts only once its verdict is final ... ${glLink(hash2, "round")}` : `The judges are reading the offer, the request and the response ... ${(i + 1) * 6}s, ${name || "waiting for the network"}. ${glLink(hash2, "round")}`, "busy");
+      if (name === "ACCEPTED" && !agreed) { try { const k = JSON.parse(await reader.readContract({ address: DEP.court, functionName: "case", args: [hash] })); if (k.verdict) agreed = k; } catch {} }
+      show(name === "ACCEPTED" ? `${agreed ? `The validators agreed: <b>${esc(agreed.verdict)}</b>. ${esc(agreed.why)} ` : "Accepted by the validators. "}The money moves when the half hour appeal window closes; the court's own call does it. ${glLink(hash2, "round")}` : `The judges are reading the offer, the request and the response ... ${(i + 1) * 6}s, ${name || "waiting for the network"}. ${glLink(hash2, "round")}`, "busy");
     }
   } catch (e) { show(reasonOf(e), "bad"); }
 }

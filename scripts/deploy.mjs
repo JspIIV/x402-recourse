@@ -14,7 +14,7 @@ const KS = path.join(os.homedir(), '.genlayer', 'keystores');
 const w = await Wallet.fromEncryptedJson(fs.readFileSync(path.join(KS, 'pchg.json'), 'utf8'), process.env.PCHG || '');
 const evm = w.connect(new JsonRpcProvider('https://rpc.testnet-chain.genlayer.com', 4221));
 const OUT = path.join(ROOT, 'deployment.json');
-const dep = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { network: 'genlayer testnet bradbury phase 2', chain_id: 4221 };
+const dep = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { network: 'genlayer testnet bradbury phase 3', chain_id: 4221 };
 const save = () => fs.writeFileSync(OUT, JSON.stringify(dep, null, 2));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

@@ -1,5 +1,5 @@
-# v0.3.0
-# { "Depends": "py-genlayer:babwp9t37jw9g4j2bccgn14g6x7x9s1f7dsmh7emvz735pz4zxa0" }
+# v0.4.0
+# { "Depends": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0" }
 """Recourse: Internet Court as the arbitrator of x402 auth-capture payments.
 
 An x402 payment under the auth-capture scheme is held in Coinbase's AuthCaptureEscrow. Its operator, the
@@ -56,18 +56,28 @@ def _hex32(value: str) -> str:
     return text if len(text) == 64 and all(ch in "0123456789abcdef" for ch in text) else ""
 
 
-@gl.evm.contract_interface
-class Operator:
-    class View:
-        def facts(self, payment_hash: gl.evm.bytes32, /) -> tuple[gl.u8, gl.u256, gl.Address, gl.Address, gl.u256, gl.u256, gl.u256, gl.u256]: ...
-        def listingTitle(self, listing_id: gl.u256, /) -> str: ...
-        def offerOf(self, payment_hash: gl.evm.bytes32, /) -> str: ...
-        def requestOf(self, payment_hash: gl.evm.bytes32, /) -> str: ...
-        def responseOf(self, payment_hash: gl.evm.bytes32, /) -> str: ...
-        def ruling(self, payment_hash: gl.evm.bytes32, /) -> tuple[bool, bool, gl.evm.bytes32]: ...
+def _iface_Operator():
+    """The Operator interface, generated on first use rather than at import: GenVM's validator imports
+    contracts with GENERATING_DOCS=true, where the SDK's EVM view generator raises KeyError('return')."""
 
-    class Write:
-        def rule(self, payment_hash: gl.evm.bytes32, delivered: bool, reason: gl.evm.bytes32, /) -> None: ...
+    @gl.evm.contract_interface
+    class Operator:
+        class View:
+            def facts(self, payment_hash: gl.evm.bytes32, /) -> tuple[gl.u8, gl.u256, gl.Address, gl.Address, gl.u256, gl.u256, gl.u256, gl.u256]: ...
+            def listingTitle(self, listing_id: gl.u256, /) -> str: ...
+            def offerOf(self, payment_hash: gl.evm.bytes32, /) -> str: ...
+            def requestOf(self, payment_hash: gl.evm.bytes32, /) -> str: ...
+            def responseOf(self, payment_hash: gl.evm.bytes32, /) -> str: ...
+            def ruling(self, payment_hash: gl.evm.bytes32, /) -> tuple[bool, bool, gl.evm.bytes32]: ...
+
+        class Write:
+            def rule(self, payment_hash: gl.evm.bytes32, delivered: bool, reason: gl.evm.bytes32, /) -> None: ...
+
+    return Operator
+
+
+def Operator(address):
+    return _iface_Operator()(address)
 
 
 def _task(title: str, offer: str, request: str, response: str) -> str:
