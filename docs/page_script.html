@@ -61,6 +61,9 @@ window.fetch = async (input, init) => {
     }
   }
   // The node rate-limits reads by IP, and now and then fails one inside; such a read was never answered, so it is asked again. Sends are never repeated.
+  // The node refuses CORS preflight (OPTIONS answers 405) but answers a plain POST with Access-Control-Allow-Origin *,
+  // so its requests go as text/plain, which a browser sends without a preflight.
+  if (String(url).startsWith(RPC) && init) { const h = new Headers(init.headers || {}); h.set("content-type", "text/plain"); init = { ...init, headers: h }; }
   const read = init && typeof init.body === "string" && !init.body.includes('"eth_send');
   for (let i = 0; ; i++) {
     const res = await realFetch(url, init);
